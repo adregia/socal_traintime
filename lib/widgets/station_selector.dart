@@ -56,10 +56,7 @@ class StationSelector extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(
-              Icons.keyboard_arrow_down,
-              color: Colors.grey,
-            ),
+            const Icon(Icons.keyboard_arrow_down, color: Colors.grey),
           ],
         ),
       ),
@@ -70,7 +67,6 @@ class StationSelector extends StatelessWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
       builder: (context) => _StationPickerModal(
         label: label,
         stations: stations,
@@ -122,9 +118,15 @@ class _StationPickerModalState extends State<_StationPickerModal> {
   void _onSearchChanged() {
     setState(() {
       _filteredStations = widget.stations
-          .where((station) =>
-              station.name.toLowerCase().contains(_searchController.text.toLowerCase()) ||
-              station.code.toLowerCase().contains(_searchController.text.toLowerCase()))
+          .where(
+            (station) =>
+                station.name.toLowerCase().contains(
+                  _searchController.text.toLowerCase(),
+                ) ||
+                station.code.toLowerCase().contains(
+                  _searchController.text.toLowerCase(),
+                ),
+          )
           .toList();
     });
   }
@@ -134,7 +136,6 @@ class _StationPickerModalState extends State<_StationPickerModal> {
     return Container(
       height: MediaQuery.of(context).size.height * 0.75,
       decoration: const BoxDecoration(
-        color: Colors.white,
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(20),
           topRight: Radius.circular(20),
@@ -201,27 +202,23 @@ class _StationPickerModalState extends State<_StationPickerModal> {
               itemBuilder: (context, index) {
                 final station = _filteredStations[index];
                 final isSelected = station == widget.currentStation;
-                
+
                 return ListTile(
                   title: Text(
                     station.name,
                     style: TextStyle(
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                      fontWeight: isSelected
+                          ? FontWeight.bold
+                          : FontWeight.normal,
                       color: isSelected ? const Color(0xFF0066CC) : null,
                     ),
                   ),
                   subtitle: Text(
                     '${station.code} • ${station.lines.join(", ")}',
-                    style: TextStyle(
-                      color: Colors.grey[600],
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: Colors.grey[600], fontSize: 12),
                   ),
                   trailing: isSelected
-                      ? const Icon(
-                          Icons.check,
-                          color: Color(0xFF0066CC),
-                        )
+                      ? const Icon(Icons.check, color: Color(0xFF0066CC))
                       : null,
                   onTap: () => widget.onStationSelected(station),
                 );
@@ -233,3 +230,4 @@ class _StationPickerModalState extends State<_StationPickerModal> {
     );
   }
 }
+

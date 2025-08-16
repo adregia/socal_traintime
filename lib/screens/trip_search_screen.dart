@@ -27,11 +27,9 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
   Future<void> _navigateToSavedTrips() async {
     final result = await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const SavedTripsScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const SavedTripsScreen()),
     );
-    
+
     // If a saved trip was selected, use its stations
     if (result != null && result is Map<String, dynamic> && mounted) {
       final fromStation = result['fromStation'];
@@ -47,21 +45,16 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[50],
       appBar: AppBar(
         title: const Text(
           'Metrolink',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
+          style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: const Color(0xFF0066CC),
         elevation: 0,
         actions: [
           IconButton(
             onPressed: () => _navigateToSavedTrips(),
-            icon: const Icon(Icons.bookmark, color: Colors.white),
+            icon: const Icon(Icons.bookmark),
           ),
         ],
       ),
@@ -71,7 +64,6 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
             children: [
               Container(
                 decoration: const BoxDecoration(
-                  color: Color(0xFF0066CC),
                   borderRadius: BorderRadius.only(
                     bottomLeft: Radius.circular(16),
                     bottomRight: Radius.circular(16),
@@ -87,7 +79,6 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
                         style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
                           height: 1.2,
                         ),
                       ),
@@ -112,9 +103,7 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              Expanded(
-                child: _buildTripList(tripProvider),
-              ),
+              Expanded(child: _buildTripList(tripProvider)),
             ],
           );
         },
@@ -125,15 +114,8 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
   Widget _buildStationSelectors(TripProvider tripProvider) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        boxShadow: [BoxShadow(blurRadius: 8, offset: const Offset(0, 2))],
       ),
       child: Column(
         children: [
@@ -158,7 +140,7 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
                 bottom: 0,
                 child: IconButton(
                   onPressed: tripProvider.swapStations,
-                  icon: const Icon(Icons.swap_vert, color: Color(0xFF0066CC)),
+                  icon: const Icon(Icons.swap_vert),
                   iconSize: 28,
                 ),
               ),
@@ -175,29 +157,19 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
           ? () => tripProvider.searchTrips(dateTime: selectedDate)
           : null,
       style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF0066CC),
         padding: const EdgeInsets.symmetric(vertical: 16),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         elevation: 2,
       ),
       child: tripProvider.isLoading
           ? const SizedBox(
               height: 20,
               width: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF0066CC)),
-              ),
+              child: CircularProgressIndicator(strokeWidth: 2),
             )
           : const Text(
               'Search',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
     );
   }
@@ -207,10 +179,13 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
       builder: (context, savedTripsProvider, child) {
         return ElevatedButton(
           onPressed: tripProvider.canSearchTrips
-              ? () => _showSaveTripDialog(context, tripProvider, savedTripsProvider)
+              ? () => _showSaveTripDialog(
+                  context,
+                  tripProvider,
+                  savedTripsProvider,
+                )
               : null,
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.white,
             foregroundColor: const Color(0xFF0066CC),
             padding: const EdgeInsets.symmetric(vertical: 16),
             shape: RoundedRectangleBorder(
@@ -229,7 +204,8 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
     TripProvider tripProvider,
     SavedTripsProvider savedTripsProvider,
   ) {
-    String tripName = '${tripProvider.fromStation!.name} → ${tripProvider.toStation!.name}';
+    String tripName =
+        '${tripProvider.fromStation!.name} → ${tripProvider.toStation!.name}';
     bool enableNotifications = false;
     int notificationMinutes = 10;
 
@@ -266,10 +242,12 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
                     border: OutlineInputBorder(),
                   ),
                   items: [5, 10, 15, 20, 30]
-                      .map((min) => DropdownMenuItem(
-                            value: min,
-                            child: Text('$min minutes'),
-                          ))
+                      .map(
+                        (min) => DropdownMenuItem(
+                          value: min,
+                          child: Text('$min minutes'),
+                        ),
+                      )
                       .toList(),
                   onChanged: (value) {
                     if (value != null) {
@@ -293,14 +271,18 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
                   toStation: tripProvider.toStation!,
                   customName: tripName,
                   enableNotifications: enableNotifications,
-                  notificationMinutes: enableNotifications ? notificationMinutes : null,
+                  notificationMinutes: enableNotifications
+                      ? notificationMinutes
+                      : null,
                 );
-                
+
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
-                        success ? 'Trip saved successfully!' : 'Failed to save trip',
+                        success
+                            ? 'Trip saved successfully!'
+                            : 'Failed to save trip',
                       ),
                       backgroundColor: success ? Colors.green : Colors.red,
                     ),
@@ -323,11 +305,7 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
-                Icons.error_outline,
-                size: 48,
-                color: Colors.red,
-              ),
+              const Icon(Icons.error_outline, size: 48, color: Colors.red),
               const SizedBox(height: 16),
               Text(
                 'Error loading trips',
@@ -357,17 +335,13 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                Icons.train,
-                size: 48,
-                color: Colors.grey[400],
-              ),
+              Icon(Icons.train, size: 48, color: Colors.grey[400]),
               const SizedBox(height: 16),
               Text(
                 'Select stations and search for trips',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: Colors.grey[600],
-                    ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(color: Colors.grey[600]),
               ),
             ],
           ),
@@ -382,3 +356,4 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
     );
   }
 }
+
