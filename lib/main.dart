@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'providers/trip_provider.dart';
 import 'providers/saved_trips_provider.dart';
-import 'screens/trip_search_screen.dart';
+import 'screens/main_navigation_screen.dart';
 import 'services/notification_service.dart';
 import './theme.dart';
 
@@ -29,8 +29,8 @@ class SoCalTrainTimeApp extends StatelessWidget {
         title: 'SoCal Train Time',
         theme: MaterialTheme(TextTheme()).light(),
         darkTheme: MaterialTheme(TextTheme()).dark(),
-        themeMode: ThemeMode.system,
-        home: const TripSearchScreen(),
+        themeMode: ThemeMode.light,
+        home: const MainNavigationScreen(),
         debugShowCheckedModeBanner: false,
       ),
     );

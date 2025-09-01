@@ -1,6 +1,5 @@
-import 'dart:convert';
-import 'dart:typed_data';
 import 'package:http/http.dart' as http;
+import 'package:gtfs_realtime_bindings/gtfs_realtime_bindings.dart' as gtfs_rt;
 import '../models/station.dart';
 import '../models/trip.dart';
 import '../config/api_config.dart';
@@ -29,84 +28,277 @@ class RealMetrolinkService {
     try {
       final requestTime = dateTime ?? DateTime.now();
       
-      // Get real-time trip updates
-      final tripUpdates = await _getTripUpdates();
-      final vehiclePositions = await _getVehiclePositions();
+      // Fetch static schedule data (complete daily schedule)
+      final staticTrips = await _gtfsParser.parseStaticTrips(from, to, requestTime);
+      print('Found ${staticTrips.length} static trips');
       
-      // Filter trips for the requested route
-      final filteredTrips = _filterTripsForRoute(
-        tripUpdates, 
-        vehiclePositions,
-        from, 
-        to, 
-        requestTime,
-      );
+      // Fetch real-time updates
+      final realtimeUpdates = await _fetchRealTimeTrips(from, to, requestTime);
+      print('Found ${realtimeUpdates.length} real-time updates');
       
-      return filteredTrips;
+      // Merge static and real-time data
+      final mergedTrips = _mergeStaticAndRealTime(staticTrips, realtimeUpdates);
+      
+      return mergedTrips;
+      
     } catch (e) {
-      print('Error getting trips: $e');
-      throw Exception('Failed to load trips: $e');
+      print('Error fetching trips: $e');
+      return [];
     }
   }
 
-  Future<Map<String, dynamic>> _getTripUpdates() async {
-    final url = Uri.parse('${ApiConfig.baseUrl}${ApiConfig.tripsEndpoint}');
+  List<Trip> _mergeStaticAndRealTime(List<Trip> staticTrips, List<Trip> realtimeTrips) {
+    final mergedTrips = <Trip>[];
+    final realtimeMap = <String, Trip>{};
     
-    final response = await http.get(
-      url,
-      headers: ApiConfig.headers,
-    );
-
-    if (response.statusCode == 200) {
-      // Parse Protocol Buffer response
-      // You'll need to implement protobuf parsing here
-      // For now, return empty map
-      return {};
+    // Index real-time trips by ID for quick lookup
+    for (final rtTrip in realtimeTrips) {
+      realtimeMap[rtTrip.id] = rtTrip;
+    }
+    
+    // Merge static trips with real-time data when available
+    for (final staticTrip in staticTrips) {
+      final realtimeTrip = realtimeMap[staticTrip.id];
       
-      // Real implementation would be:
-      // final feedMessage = FeedMessage.fromBuffer(response.bodyBytes);
-      // return _processTripUpdates(feedMessage);
-    } else {
-      throw Exception('Failed to fetch trip updates: ${response.statusCode}');
+      if (realtimeTrip != null) {
+        // Create merged trip with real-time updates
+        mergedTrips.add(Trip(
+          id: staticTrip.id,
+          routeId: staticTrip.routeId,
+          routeName: staticTrip.routeName,
+          routeColor: staticTrip.routeColor,
+          fromStation: staticTrip.fromStation,
+          toStation: staticTrip.toStation,
+          scheduledDeparture: staticTrip.scheduledDeparture,
+          scheduledArrival: staticTrip.scheduledArrival,
+          actualDeparture: realtimeTrip.actualDeparture,
+          actualArrival: realtimeTrip.actualArrival,
+          duration: staticTrip.duration,
+          track: realtimeTrip.track,
+          status: realtimeTrip.status, // Use real-time status
+          headsign: staticTrip.headsign,
+          isPeakHours: staticTrip.isPeakHours,
+        ));
+        
+        // Remove from real-time map as it's been processed
+        realtimeMap.remove(staticTrip.id);
+      } else {
+        // Use static trip as-is (no real-time data available)
+        mergedTrips.add(staticTrip);
+      }
+    }
+    
+    // Add any remaining real-time trips that weren't in static data
+    // (These might be extra services or temporary trips)
+    for (final remainingRtTrip in realtimeMap.values) {
+      mergedTrips.add(remainingRtTrip);
+    }
+    
+    // Sort by departure time
+    mergedTrips.sort((a, b) => a.scheduledDeparture.compareTo(b.scheduledDeparture));
+    
+    print('Merged result: ${mergedTrips.length} total trips');
+    return mergedTrips;
+  }
+
+  Future<List<Trip>> _fetchRealTimeTrips(Station from, Station to, DateTime requestTime) async {
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.tripsEndpoint}'),
+        headers: ApiConfig.headers,
+      );
+
+      if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
+        final feedMessage = gtfs_rt.FeedMessage.fromBuffer(response.bodyBytes);
+        final trips = <Trip>[];
+        
+        print('Processing ${feedMessage.entity.length} entities from GTFS-RT feed');
+        int tripUpdateCount = 0;
+        int processedCount = 0;
+        
+        for (final entity in feedMessage.entity) {
+          if (entity.hasTripUpdate()) {
+            tripUpdateCount++;
+            final tripUpdate = entity.tripUpdate;
+            print('Processing trip ${tripUpdate.trip.tripId} on route ${tripUpdate.trip.routeId}');
+            
+            final tripData = await _createTripFromGtfsRt(tripUpdate, from, to, requestTime);
+            if (tripData != null) {
+              processedCount++;
+              trips.add(tripData);
+              print('Added trip: ${tripData.id} departing at ${tripData.scheduledDeparture}');
+            }
+          }
+        }
+        
+        print('Found $tripUpdateCount trip updates, processed $processedCount valid trips');
+        print('Final trip count after filtering: ${trips.length}');
+        
+        // Sort by departure time
+        trips.sort((a, b) => a.scheduledDeparture.compareTo(b.scheduledDeparture));
+        return trips.take(10).toList();
+        
+      } else {
+        print('API returned status ${response.statusCode}');
+        return [];
+      }
+    } catch (e) {
+      print('Error fetching real-time trips: $e');
+      return [];
     }
   }
 
-  Future<Map<String, dynamic>> _getVehiclePositions() async {
-    final url = Uri.parse('${ApiConfig.baseUrl}${ApiConfig.vehiclesEndpoint}');
-    
-    final response = await http.get(
-      url,
-      headers: ApiConfig.headers,
-    );
-
-    if (response.statusCode == 200) {
-      // Parse Protocol Buffer response
-      return {};
+  Future<Trip?> _createTripFromGtfsRt(gtfs_rt.TripUpdate tripUpdate, Station from, Station to, DateTime requestTime) async {
+    try {
+      final trip = tripUpdate.trip;
+      DateTime? scheduledDeparture;
+      DateTime? scheduledArrival;
+      DateTime? actualDeparture;
+      DateTime? actualArrival;
+      int? fromStopSequence;
+      int? toStopSequence;
       
-      // Real implementation:
-      // final feedMessage = FeedMessage.fromBuffer(response.bodyBytes);
-      // return _processVehiclePositions(feedMessage);
-    } else {
-      throw Exception('Failed to fetch vehicle positions: ${response.statusCode}');
+      print('  Trip ${trip.tripId}: Looking for stops ${from.id} -> ${to.id}');
+      print('  Available stops in this trip:');
+      
+      // Find departure and arrival stop time updates
+      for (final stopTimeUpdate in tripUpdate.stopTimeUpdate) {
+        final stopId = stopTimeUpdate.stopId;
+        final stopSequence = stopTimeUpdate.hasStopSequence() ? stopTimeUpdate.stopSequence : null;
+        print('    Stop: $stopId (sequence: $stopSequence)');
+        
+        if (stopId == from.id) {
+          fromStopSequence = stopSequence;
+          if (stopTimeUpdate.hasDeparture()) {
+            scheduledDeparture = DateTime.fromMillisecondsSinceEpoch(
+              (stopTimeUpdate.departure.time * 1000).toInt()
+            );
+            if (stopTimeUpdate.departure.hasDelay()) {
+              actualDeparture = scheduledDeparture.add(
+                Duration(seconds: stopTimeUpdate.departure.delay)
+              );
+            }
+            print('    Found departure from ${from.id} at $scheduledDeparture');
+          }
+        }
+        
+        if (stopId == to.id) {
+          toStopSequence = stopSequence;
+          if (stopTimeUpdate.hasArrival()) {
+            scheduledArrival = DateTime.fromMillisecondsSinceEpoch(
+              (stopTimeUpdate.arrival.time * 1000).toInt()
+            );
+            if (stopTimeUpdate.arrival.hasDelay()) {
+              actualArrival = scheduledArrival.add(
+                Duration(seconds: stopTimeUpdate.arrival.delay)
+              );
+            }
+            print('    Found arrival at ${to.id} at $scheduledArrival');
+          }
+        }
+      }
+      
+      // Only create trip if we have both departure and arrival times
+      if (scheduledDeparture != null && scheduledArrival != null) {
+        // Check direction using stop sequence if available, otherwise use time
+        bool correctDirection = true;
+        
+        if (fromStopSequence != null && toStopSequence != null) {
+          correctDirection = fromStopSequence < toStopSequence;
+          if (!correctDirection) {
+            print('    REJECTED: Wrong direction by sequence ($fromStopSequence -> $toStopSequence)');
+            return null;
+          }
+        } else {
+          // Fallback to time-based check, but be more lenient
+          if (scheduledArrival.isBefore(scheduledDeparture)) {
+            // Only reject if the time difference is significant (more than travel time makes sense)
+            final timeDiff = scheduledDeparture.difference(scheduledArrival).inMinutes;
+            if (timeDiff > 10) { // Allow some flexibility for short routes
+              print('    REJECTED: Wrong direction by time (arrival $timeDiff minutes before departure)');
+              return null;
+            } else {
+              // Swap the times - this might be a data issue where arrival/departure are mixed up
+              final temp = scheduledDeparture;
+              scheduledDeparture = scheduledArrival;
+              scheduledArrival = temp;
+              
+              final tempActual = actualDeparture;
+              actualDeparture = actualArrival;
+              actualArrival = tempActual;
+              
+              print('    WARNING: Swapped departure/arrival times due to apparent data issue');
+            }
+          }
+        }
+        
+        // Filter out trips that have already departed (with some buffer)
+        if (scheduledDeparture!.isBefore(requestTime.subtract(Duration(minutes: 5)))) {
+          print('    REJECTED: Trip already departed (${scheduledDeparture} vs ${requestTime})');
+          return null;
+        }
+        
+        final delay = actualDeparture != null 
+            ? actualDeparture.difference(scheduledDeparture).inMinutes 
+            : 0;
+        
+        print('    ACCEPTED: Creating trip ${trip.tripId}');
+            
+        return Trip(
+          id: trip.tripId,
+          routeId: trip.routeId,
+          routeName: _getRouteName(trip.routeId),
+          routeColor: _getRouteColor(trip.routeId),
+          fromStation: from,
+          toStation: to,
+          scheduledDeparture: scheduledDeparture,
+          scheduledArrival: scheduledArrival!,
+          actualDeparture: actualDeparture,
+          actualArrival: actualArrival,
+          duration: scheduledArrival.difference(scheduledDeparture),
+          track: 'TBD', // Track info not typically in GTFS-RT
+          status: delay > 5 ? TripStatus.delayed : TripStatus.onTime,
+          headsign: to.name,
+          isPeakHours: _isPeakHours(scheduledDeparture),
+        );
+      } else {
+        print('    REJECTED: Missing departure (${scheduledDeparture != null}) or arrival (${scheduledArrival != null}) times');
+      }
+      
+      return null;
+    } catch (e) {
+      print('Error creating trip from GTFS-RT data: $e');
+      return null;
     }
   }
 
-  List<Trip> _filterTripsForRoute(
-    Map<String, dynamic> tripUpdates,
-    Map<String, dynamic> vehiclePositions,
-    Station from,
-    Station to,
-    DateTime requestTime,
-  ) {
-    // This is where you'd process the GTFS-RT data to create Trip objects
-    // You'll need to:
-    // 1. Match trip IDs from trip updates
-    // 2. Find trips that stop at both 'from' and 'to' stations
-    // 3. Extract scheduled vs actual times
-    // 4. Create Trip objects with real-time data
-    
-    // For now, return sample data
-    return _generateSampleTrips(from, to, requestTime);
+  String _getRouteName(String routeId) {
+    // Map route IDs to readable names
+    // This would typically come from static GTFS data
+    switch (routeId.toUpperCase()) {
+      case 'AV': return 'Antelope Valley Line';
+      case 'IE': return 'Inland Empire Line';
+      case 'OC': return 'Orange County Line';
+      case 'RIV': return 'Riverside Line';
+      case 'SB': return 'San Bernardino Line';
+      case 'VC': return 'Ventura County Line';
+      case '91': return '91 Line';
+      default: return routeId;
+    }
+  }
+
+  String _getRouteColor(String routeId) {
+    // Map route IDs to colors
+    switch (routeId.toUpperCase()) {
+      case 'AV': return '#4CAF50';
+      case 'IE': return '#FF9800';
+      case 'OC': return '#F57C00';
+      case 'RIV': return '#2196F3';
+      case 'SB': return '#9C27B0';
+      case 'VC': return '#E91E63';
+      case '91': return '#607D8B';
+      default: return '#0066CC';
+    }
   }
 
   // Keep sample data generation for fallback

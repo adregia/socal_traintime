@@ -17,9 +17,7 @@ class TripList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(),
-      );
+      return const Center(child: CircularProgressIndicator());
     }
 
     return RefreshIndicator(
@@ -43,10 +41,7 @@ class TripList extends StatelessWidget {
 class TripCard extends StatelessWidget {
   final Trip trip;
 
-  const TripCard({
-    super.key,
-    required this.trip,
-  });
+  const TripCard({super.key, required this.trip});
 
   @override
   Widget build(BuildContext context) {
@@ -68,21 +63,12 @@ class TripCard extends StatelessWidget {
         child: Column(
           children: [
             Row(
+              mainAxisSize: MainAxisSize.max,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Expanded(
-                  flex: 2,
-                  child: _buildTimeSection(),
-                ),
-                const SizedBox(width: 8),
-                Flexible(
-                  flex: 2,
-                  child: _buildRouteInfo(),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  flex: 2,
-                  child: _buildDelayInfo(),
-                ),
+                Expanded(flex: 2, child: _buildTimeSection()),
+                Flexible(flex: 2, child: _buildRouteInfo()),
+                Expanded(flex: 2, child: _buildDelayInfo()),
               ],
             ),
             const SizedBox(height: 12),
@@ -97,21 +83,32 @@ class TripCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Show actual time if available, otherwise scheduled time
         Text(
-          DateFormat('h:mm a').format(trip.scheduledDeparture),
+          DateFormat(
+            'h:mm a',
+          ).format(trip.actualDeparture ?? trip.scheduledDeparture),
           style: const TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
             color: Colors.black,
           ),
         ),
+        // Show scheduled time if different from actual
+        if (trip.actualDeparture != null &&
+            trip.actualDeparture != trip.scheduledDeparture)
+          Text(
+            'Sched: ${DateFormat('h:mm a').format(trip.scheduledDeparture)}',
+            style: TextStyle(
+              fontSize: 10,
+              color: Colors.grey[500],
+              decoration: TextDecoration.lineThrough,
+            ),
+          ),
         const SizedBox(height: 4),
         Text(
           '${trip.duration.inMinutes} min',
-          style: TextStyle(
-            fontSize: 12,
-            color: Colors.grey[600],
-          ),
+          style: TextStyle(fontSize: 12, color: Colors.grey[600]),
         ),
       ],
     );
@@ -141,6 +138,9 @@ class TripCard extends StatelessWidget {
   Widget _buildDelayInfo() {
     Color statusColor;
     switch (trip.status) {
+      case TripStatus.scheduled:
+        statusColor = Colors.grey;
+        break;
       case TripStatus.onTime:
         statusColor = Colors.green;
         break;
@@ -162,6 +162,9 @@ class TripCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Container(
+          constraints: const BoxConstraints(
+            minWidth: 70,
+          ), // Ensure consistent minimum width
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
           decoration: BoxDecoration(
             color: statusColor.withValues(alpha: 0.1),
@@ -185,18 +188,11 @@ class TripCard extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.radar,
-                  size: 10,
-                  color: Colors.grey[600],
-                ),
+                Icon(Icons.radar, size: 10, color: Colors.grey[600]),
                 const SizedBox(width: 2),
                 Text(
                   'Live',
-                  style: TextStyle(
-                    fontSize: 8,
-                    color: Colors.grey[600],
-                  ),
+                  style: TextStyle(fontSize: 8, color: Colors.grey[600]),
                 ),
               ],
             ),
@@ -223,22 +219,17 @@ class TripCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'Depart ${DateFormat('h:mm a').format(trip.scheduledDeparture)}',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.grey[600],
-                ),
+                trip.actualDeparture != null
+                    ? 'Depart ${DateFormat('h:mm a').format(trip.actualDeparture!)}'
+                    : 'Depart ${DateFormat('h:mm a').format(trip.scheduledDeparture)}',
+                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
               ),
             ],
           ),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Icon(
-            Icons.arrow_forward,
-            color: Colors.grey[400],
-            size: 16,
-          ),
+          child: Icon(Icons.arrow_forward, color: Colors.grey[400], size: 16),
         ),
         Expanded(
           child: Column(
@@ -256,11 +247,10 @@ class TripCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'Arrive ${DateFormat('h:mm a').format(trip.scheduledArrival)}',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.grey[600],
-                ),
+                trip.actualArrival != null
+                    ? 'Arrive ${DateFormat('h:mm a').format(trip.actualArrival!)}'
+                    : 'Arrive ${DateFormat('h:mm a').format(trip.scheduledArrival)}',
+                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                 textAlign: TextAlign.right,
               ),
             ],
@@ -270,3 +260,4 @@ class TripCard extends StatelessWidget {
     );
   }
 }
+

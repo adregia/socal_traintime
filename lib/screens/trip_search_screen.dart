@@ -24,81 +24,44 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
     });
   }
 
-  Future<void> _navigateToSavedTrips() async {
-    final result = await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const SavedTripsScreen()),
-    );
-
-    // If a saved trip was selected, use its stations
-    if (result != null && result is Map<String, dynamic> && mounted) {
-      final fromStation = result['fromStation'];
-      final toStation = result['toStation'];
-      if (fromStation != null && toStation != null && mounted) {
-        final tripProvider = Provider.of<TripProvider>(context, listen: false);
-        tripProvider.setFromStation(fromStation);
-        tripProvider.setToStation(toStation);
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Metrolink',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        elevation: 0,
-        actions: [
-          IconButton(
-            onPressed: () => _navigateToSavedTrips(),
-            icon: const Icon(Icons.bookmark),
-          ),
-        ],
-      ),
       body: Consumer<TripProvider>(
         builder: (context, tripProvider, child) {
           return Column(
             children: [
               Container(
-                decoration: const BoxDecoration(
-                  borderRadius: BorderRadius.only(
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary,
+                  borderRadius: const BorderRadius.only(
                     bottomLeft: Radius.circular(16),
                     bottomRight: Radius.circular(16),
                   ),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'View All Your\nTrip Options',
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          height: 1.2,
+                child: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildStationSelectors(tripProvider),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: _buildSearchButton(tripProvider),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              flex: 1,
+                              child: _buildSaveButton(tripProvider),
+                            ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(height: 20),
-                      _buildStationSelectors(tripProvider),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(
-                            flex: 3,
-                            child: _buildSearchButton(tripProvider),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            flex: 1,
-                            child: _buildSaveButton(tripProvider),
-                          ),
-                        ],
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -114,8 +77,15 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
   Widget _buildStationSelectors(TripProvider tripProvider) {
     return Container(
       decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [BoxShadow(blurRadius: 8, offset: const Offset(0, 2))],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -125,7 +95,10 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
             onStationSelected: tripProvider.setFromStation,
             stations: tripProvider.stations,
           ),
-          const Divider(height: 1),
+          Divider(
+            height: 1,
+            color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
+          ),
           Stack(
             children: [
               StationSelector(
@@ -135,13 +108,29 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
                 stations: tripProvider.stations,
               ),
               Positioned(
-                right: 8,
-                top: 0,
-                bottom: 0,
-                child: IconButton(
-                  onPressed: tripProvider.swapStations,
-                  icon: const Icon(Icons.swap_vert),
-                  iconSize: 28,
+                right: 4,
+                top: 8,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
+                    ),
+                  ),
+                  child: IconButton(
+                    onPressed: tripProvider.swapStations,
+                    icon: Icon(
+                      Icons.swap_vert,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    iconSize: 20,
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 36,
+                    ),
+                    padding: const EdgeInsets.all(6),
+                  ),
                 ),
               ),
             ],
@@ -335,14 +324,31 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.train, size: 48, color: Colors.grey[400]),
+              Icon(
+                tripProvider.hasSearched ? Icons.search_off : Icons.train,
+                size: 48, 
+                color: Colors.grey[400]
+              ),
               const SizedBox(height: 16),
               Text(
-                'Select stations and search for trips',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(color: Colors.grey[600]),
+                tripProvider.hasSearched 
+                  ? 'No trips found between these stations'
+                  : 'Select stations and search for trips',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: Colors.grey[600]
+                ),
+                textAlign: TextAlign.center,
               ),
+              if (tripProvider.hasSearched) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Try selecting different stations or check back later',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Colors.grey[500]
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ],
           ),
         ),
@@ -356,4 +362,3 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
     );
   }
 }
-

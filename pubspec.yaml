@@ -21,6 +21,7 @@ dependencies:
   fixnum: ^1.1.0
   csv: ^6.0.0
   archive: ^3.6.1
+  gtfs_realtime_bindings: ^1.1.0
 
 dev_dependencies:
   flutter_test:

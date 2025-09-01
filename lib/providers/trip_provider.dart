@@ -12,6 +12,7 @@ class TripProvider extends ChangeNotifier {
   List<Station> _stations = [];
   bool _isLoading = false;
   String? _error;
+  bool _hasSearched = false;
 
   Station? get fromStation => _fromStation;
   Station? get toStation => _toStation;
@@ -19,6 +20,7 @@ class TripProvider extends ChangeNotifier {
   List<Station> get stations => _stations;
   bool get isLoading => _isLoading;
   String? get error => _error;
+  bool get hasSearched => _hasSearched;
 
   bool get canSearchTrips => _fromStation != null && _toStation != null;
 
@@ -68,9 +70,11 @@ class TripProvider extends ChangeNotifier {
         dateTime: dateTime,
       );
       _error = null;
+      _hasSearched = true;
     } catch (e) {
       _error = e.toString();
       _trips = [];
+      _hasSearched = true;
     }
     _setLoading(false);
   }
@@ -91,6 +95,7 @@ class TripProvider extends ChangeNotifier {
 
   void _clearTrips() {
     _trips = [];
+    _hasSearched = false;
   }
 
   void _setLoading(bool loading) {

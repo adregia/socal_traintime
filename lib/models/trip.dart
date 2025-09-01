@@ -1,6 +1,7 @@
 import 'station.dart';
 
 enum TripStatus {
+  scheduled,  // Static schedule data only, no real-time updates
   onTime,
   delayed,
   cancelled,
@@ -51,6 +52,10 @@ class Trip {
   }
 
   String get delayText {
+    if (status == TripStatus.scheduled) {
+      return 'Scheduled';
+    }
+    
     final delayDuration = delay;
     if (delayDuration == null) {
       return status == TripStatus.onTime ? 'On Time' : 'No Data';

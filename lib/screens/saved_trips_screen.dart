@@ -22,19 +22,48 @@ class _SavedTripsScreenState extends State<SavedTripsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Saved Trips',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
+      body: Column(
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.primary,
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(16),
+                bottomRight: Radius.circular(16),
+              ),
+            ),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Saved Trips',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).colorScheme.onPrimary,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Quick access to your favorite routes',
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Theme.of(context).colorScheme.onPrimary.withOpacity(0.8),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-        ),
-        backgroundColor: const Color(0xFF0066CC),
-        iconTheme: const IconThemeData(color: Colors.white),
-      ),
-      body: Consumer<SavedTripsProvider>(
-        builder: (context, provider, child) {
+          const SizedBox(height: 16),
+          Expanded(
+            child: Consumer<SavedTripsProvider>(
+              builder: (context, provider, child) {
           if (provider.isLoading) {
             return const Center(
               child: CircularProgressIndicator(),
@@ -104,13 +133,11 @@ class _SavedTripsScreenState extends State<SavedTripsScreen> {
                     ),
                     const SizedBox(height: 24),
                     ElevatedButton.icon(
-                      onPressed: () => Navigator.pop(context),
+                      onPressed: () {
+                        // This will be handled by the bottom navigation
+                      },
                       icon: const Icon(Icons.search),
                       label: const Text('Search Trips'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0066CC),
-                        foregroundColor: Colors.white,
-                      ),
                     ),
                   ],
                 ),
@@ -135,7 +162,10 @@ class _SavedTripsScreenState extends State<SavedTripsScreen> {
               );
             },
           );
-        },
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

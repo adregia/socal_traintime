@@ -31,11 +31,17 @@ class NotificationService {
       requestSoundPermission: true,
     );
 
+    const LinuxInitializationSettings initializationSettingsLinux =
+        LinuxInitializationSettings(
+      defaultActionName: 'Open notification',
+    );
+
     const InitializationSettings initializationSettings =
         InitializationSettings(
       android: initializationSettingsAndroid,
       iOS: initializationSettingsiOS,
       macOS: initializationSettingsiOS,
+      linux: initializationSettingsLinux,
     );
 
     await _flutterLocalNotificationsPlugin.initialize(
@@ -96,10 +102,14 @@ class NotificationService {
     const DarwinNotificationDetails iOSPlatformChannelSpecifics =
         DarwinNotificationDetails();
 
+    const LinuxNotificationDetails linuxPlatformChannelSpecifics =
+        LinuxNotificationDetails();
+
     const NotificationDetails platformChannelSpecifics = NotificationDetails(
       android: androidPlatformChannelSpecifics,
       iOS: iOSPlatformChannelSpecifics,
       macOS: iOSPlatformChannelSpecifics,
+      linux: linuxPlatformChannelSpecifics,
     );
 
     final notificationId = _generateNotificationId(savedTrip.id, trip.id);
@@ -134,10 +144,14 @@ class NotificationService {
     const DarwinNotificationDetails iOSPlatformChannelSpecifics =
         DarwinNotificationDetails();
 
+    const LinuxNotificationDetails linuxPlatformChannelSpecifics =
+        LinuxNotificationDetails();
+
     const NotificationDetails platformChannelSpecifics = NotificationDetails(
       android: androidPlatformChannelSpecifics,
       iOS: iOSPlatformChannelSpecifics,
       macOS: iOSPlatformChannelSpecifics,
+      linux: linuxPlatformChannelSpecifics,
     );
 
     final notificationId = _generateNotificationId('delay', trip.id);
